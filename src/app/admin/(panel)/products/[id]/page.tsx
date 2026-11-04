@@ -12,9 +12,10 @@ import { archiveProduct } from '@/actions/admin/catalog';
 
 export const metadata = { title: 'Edit product' };
 
-export default async function EditProductPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditProductPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ image?: string }> }) {
   const staff = await requireStaff('catalog.read');
   const { id } = await params;
+  const { image } = await searchParams;
   if (!isUuid(id)) notFound();
   const db = adminClient();
   const { data: product } = await db.from('products').select('*').eq('id', id).maybeSingle();
@@ -41,6 +42,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
       <PageHeader title={product.name as string} subtitle={`/products/${product.slug}`}>
         {product.status === 'active' ? <LinkButton href={`/products/${product.slug}`} variant="secondary">View in store</LinkButton> : null}
       </PageHeader>
+      {image === 'failed' ? <p role="alert" className="mb-4 rounded bg-amber-50 p-3 text-sm text-amber-900">The product was created, but its image could not be uploaded. Please try again below.</p> : null}
       {canWrite ? (
         <ProductForm categories={categories ?? []} product={product as any} />
       ) : (

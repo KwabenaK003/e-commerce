@@ -38,6 +38,9 @@ export async function saveProduct(_prev: ActionState, fd: FormData): Promise<Act
   if (!slug) return fail('Enter a valid slug.');
   const status = str(fd, 'status');
   if (!['draft', 'active', 'archived'].includes(status)) return fail('Choose a status.');
+  const initialImage = fd.get('image');
+  const image = initialImage instanceof File && initialImage.size > 0 ? initialImage : null;
+  if (image && image.size > MAX_IMAGE_BYTES) return fail('The product image must be 5 MB or smaller.');
 
   const row = {
     name,
@@ -56,9 +59,17 @@ export async function saveProduct(_prev: ActionState, fd: FormData): Promise<Act
   if (!id) {
     const { data, error } = await db.from('products').insert(row).select('id').single();
     if (error) return fail(error.message.includes('products_slug_key') ? 'That slug is already used by another product.' : error.message);
-    await audit({ actorId: staff.userId, action: 'product.created', entityType: 'product', entityId: data.id as string, after: row });
+    let imageProblem = false;
+    if (image) {
+      try {
+        await addProductImage(data.id as string, Buffer.from(await image.arrayBuffer()), { alt: name });
+      } catch {
+        imageProblem = true;
+      }
+    }
+    await audit({ actorId: staff.userId, action: 'product.created', entityType: 'product', entityId: data.id as string, after: { ...row, initial_image_uploaded: !!image && !imageProblem } });
     refreshAdmin('/admin/products');
-    redirect(`/admin/products/${data.id}`);
+    redirect(`/admin/products/${data.id}${imageProblem ? '?image=failed' : ''}`);
   }
 
   const { data: before } = await db.from('products').select('*').eq('id', id).maybeSingle();

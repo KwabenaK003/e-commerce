@@ -56,6 +56,11 @@ export function ProductForm({ categories, product }: Props) {
       <Field label="Description">
         <textarea name="description" rows={5} defaultValue={product?.description ?? ''} className={inputCls} />
       </Field>
+      {!product ? (
+        <Field label="Product image" hint="Optional. JPG, PNG, WebP, or AVIF; maximum 5 MB. You can add more images after creating the product.">
+          <input name="image" type="file" accept="image/jpeg,image/png,image/webp,image/avif" className={inputCls} />
+        </Field>
+      ) : null}
       <Field label="Size guide" hint="Optional. Shown on the product page.">
         <textarea name="size_guide" rows={3} defaultValue={product?.size_guide ?? ''} className={inputCls} />
       </Field>

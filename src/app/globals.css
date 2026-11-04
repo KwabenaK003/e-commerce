@@ -40,3 +40,122 @@ body {
 .label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem; }
 .err { color: #b91c1c; font-size: 0.85rem; margin-top: 0.25rem; }
 .card { background: #fff; border: 1px solid #e4e4e7; border-radius: 0.75rem; }
+
+.landing-hero {
+  position: relative;
+  isolation: isolate;
+  min-height: 570px;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: #151515;
+  color: #fff;
+}
+.landing-video {
+  position: absolute;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  object-fit: cover;
+}
+.landing-shade {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(0 0 0 / 68%) 0%, rgb(0 0 0 / 42%) 48%, rgb(0 0 0 / 14%) 100%);
+}
+.landing-copy {
+  max-width: 650px;
+  padding: 78px 58px 176px;
+}
+.landing-welcome {
+  margin-bottom: 14px;
+  font-size: .8rem;
+  font-weight: 800;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 78%);
+}
+.landing-copy h1 {
+  max-width: 600px;
+  font-size: clamp(2.5rem, 5vw, 4.65rem);
+  font-weight: 800;
+  letter-spacing: -.065em;
+  line-height: .98;
+  text-wrap: balance;
+}
+.landing-description {
+  max-width: 500px;
+  margin-top: 21px;
+  color: rgb(255 255 255 / 88%);
+  font-size: clamp(1rem, 1.5vw, 1.12rem);
+  line-height: 1.55;
+}
+.landing-shop-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .7rem;
+  margin-top: 31px;
+  border: 1px solid rgb(255 255 255 / 60%);
+  border-radius: 999px;
+  padding: .82rem 1.25rem;
+  background: rgb(255 255 255 / 11%);
+  color: #fff;
+  font-size: .95rem;
+  font-weight: 800;
+  backdrop-filter: blur(9px);
+  transition: background .2s ease, color .2s ease, transform .2s ease;
+}
+.landing-shop-link:hover { background: #fff; color: #171717; transform: translateY(-2px); }
+.landing-shop-link span { font-size: 1.15rem; transition: transform .2s ease; }
+.landing-shop-link:hover span { transform: translateX(3px); }
+.landing-benefits {
+  position: absolute;
+  right: 28px;
+  bottom: 27px;
+  left: 28px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.landing-benefit {
+  min-height: 96px;
+  border: 1px solid rgb(255 255 255 / 24%);
+  border-radius: .85rem;
+  padding: 17px 18px;
+  background: rgb(12 12 12 / 38%);
+  backdrop-filter: blur(10px);
+}
+.landing-benefit p { font-size: .92rem; font-weight: 800; }
+.landing-benefit span { display: block; margin-top: 4px; color: rgb(255 255 255 / 76%); font-size: .8rem; line-height: 1.45; }
+
+/* The landing route has no navigation, copy, or footer: just the brand video. */
+body:has(.full-screen-video) { overflow: hidden; background: #000; }
+body:has(.full-screen-video) > header,
+body:has(.full-screen-video) > footer { display: none; }
+body:has(.full-screen-video) > main { max-width: none; min-height: 100dvh; padding: 0; }
+.full-screen-video { position: relative; isolation: isolate; width: 100%; height: 100dvh; overflow: hidden; background: #000; color: #fff; }
+.full-screen-video video { position: absolute; z-index: -2; display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.full-video-shade { position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / 67%) 0%, rgb(0 0 0 / 38%) 49%, rgb(0 0 0 / 10%) 100%); }
+.full-video-copy { max-width: 650px; padding: clamp(60px, 12vh, 150px) clamp(25px, 7vw, 110px); }
+.full-video-copy h1 { max-width: 600px; font-size: clamp(2.5rem, 5vw, 4.65rem); font-weight: 800; letter-spacing: -.065em; line-height: .98; text-wrap: balance; }
+.full-video-benefits { position: absolute; right: clamp(15px, 3vw, 48px); bottom: clamp(15px, 3vw, 43px); left: clamp(15px, 3vw, 48px); display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.full-video-benefits div { min-height: 92px; border: 1px solid rgb(255 255 255 / 24%); border-radius: .85rem; padding: 16px 18px; background: rgb(12 12 12 / 38%); backdrop-filter: blur(10px); }
+.full-video-benefits strong { display: block; font-size: .92rem; }
+.full-video-benefits span { display: block; margin-top: 4px; color: rgb(255 255 255 / 76%); font-size: .8rem; line-height: 1.45; }
+
+@media (max-width: 640px) {
+  .landing-hero { min-height: 650px; border-radius: 1rem; }
+  .landing-shade { background: linear-gradient(180deg, rgb(0 0 0 / 54%) 0%, rgb(0 0 0 / 32%) 45%, rgb(0 0 0 / 72%) 100%); }
+  .landing-copy { padding: 48px 25px 210px; }
+  .landing-copy h1 { font-size: clamp(2.55rem, 12vw, 3.8rem); }
+  .landing-benefits { right: 15px; bottom: 15px; left: 15px; grid-template-columns: 1fr; gap: 7px; }
+  .landing-benefit { min-height: 0; padding: 11px 13px; }
+  .landing-benefit span { margin-top: 1px; }
+  .full-video-shade { background: linear-gradient(180deg, rgb(0 0 0 / 54%) 0%, rgb(0 0 0 / 30%) 45%, rgb(0 0 0 / 74%) 100%); }
+  .full-video-copy { padding: 52px 25px 215px; }
+  .full-video-copy h1 { font-size: clamp(2.55rem, 12vw, 3.8rem); }
+  .full-video-benefits { grid-template-columns: 1fr; gap: 7px; }
+  .full-video-benefits div { min-height: 0; padding: 11px 13px; }
+  .full-video-benefits span { margin-top: 1px; }
+}

@@ -2,41 +2,61 @@
 
 import { redirect } from 'next/navigation';
 import { createSupabaseServer } from '@/lib/supabase/server';
-import { normalizePhone } from '@/lib/phone';
 import { withinLimit, TOO_MANY } from '@/lib/security/rate-limit';
 import { verifyTurnstile, BOT_CHECK_FAILED } from '@/lib/security/turnstile';
 import { clientIp } from '@/lib/security/request';
 import { mergeGuestCartIntoUser } from '@/lib/cart';
+import { absoluteUrl } from '@/config/site';
 import type { ActionState } from '@/lib/types';
 
-/** Step 1 of phone sign-in: Supabase generates a code and its Send SMS hook delivers it through Arkesel. */
-export async function requestOtp(_prev: ActionState, fd: FormData): Promise<ActionState> {
-  const phone = normalizePhone(String(fd.get('phone') ?? ''));
-  if (!phone) return { error: 'Enter a valid phone number, for example 024 123 4567.' };
+const emailFrom = (fd: FormData) => String(fd.get('email') ?? '').trim().toLowerCase();
+const safeNext = (value: FormDataEntryValue | null) => {
+  const next = String(value ?? '/account');
+  return next.startsWith('/') && !next.startsWith('//') ? next : '/account';
+};
+const validEmail = (email: string) => /^\S+@\S+\.\S+$/.test(email);
+
+/** Customer sign-in uses the standard Supabase email/password flow. */
+export async function customerSignIn(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const email = emailFrom(fd);
+  const password = String(fd.get('password') ?? '');
+  if (!validEmail(email) || !password) return { error: 'Enter your email address and password.' };
   const ip = await clientIp();
-  if (!(await verifyTurnstile(String(fd.get('cf-turnstile-response') ?? '') || null, ip))) return { error: BOT_CHECK_FAILED };
-  if (!(await withinLimit('otp_phone', phone)) || !(await withinLimit('otp_phone_hour', phone)) || !(await withinLimit('otp_ip', ip))) {
-    return { error: TOO_MANY };
-  }
+  if (!(await withinLimit('sign_in', email, ip))) return { error: TOO_MANY };
   const supabase = await createSupabaseServer();
-  const { error } = await supabase.auth.signInWithOtp({ phone, options: { shouldCreateUser: true } });
-  if (error) return { error: 'We could not send a code right now. Please try again shortly.' };
-  return { ok: true, message: phone };
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error || !data.user) return { error: 'Wrong email or password.' };
+  await mergeGuestCartIntoUser(data.user.id);
+  redirect(safeNext(fd.get('next')));
 }
 
-/** Step 2: check the code, start the session, fold the guest cart into the account. */
-export async function verifyOtp(_prev: ActionState, fd: FormData): Promise<ActionState> {
-  const phone = normalizePhone(String(fd.get('phone') ?? ''));
-  const token = String(fd.get('token') ?? fd.get('code') ?? '').replace(/\D/g, '');
-  const next = String(fd.get('next') ?? '/account');
-  if (!phone || token.length < 4) return { error: 'Enter the code we sent you.', message: phone ?? '' };
-  if (!(await withinLimit('sign_in', phone)) || !(await withinLimit('sign_in', await clientIp()))) return { error: TOO_MANY, message: phone };
+/** Creates a customer account. The profiles trigger stores the provided name automatically. */
+export async function customerSignUp(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const fullName = String(fd.get('full_name') ?? '').trim().slice(0, 100);
+  const email = emailFrom(fd);
+  const password = String(fd.get('password') ?? '');
+  if (!fullName || !validEmail(email) || password.length < 8) {
+    return { error: 'Enter your name, a valid email address, and a password of at least 8 characters.' };
+  }
+  const ip = await clientIp();
+  if (!(await verifyTurnstile(String(fd.get('cf-turnstile-response') ?? '') || null, ip))) return { error: BOT_CHECK_FAILED };
+  if (!(await withinLimit('sign_up_ip', ip))) return { error: TOO_MANY };
 
   const supabase = await createSupabaseServer();
-  const { data, error } = await supabase.auth.verifyOtp({ phone, token, type: 'sms' });
-  if (error || !data.user) return { ok: true, error: 'That code is wrong or has expired.', message: phone };
+  const next = safeNext(fd.get('next'));
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { data: { full_name: fullName }, emailRedirectTo: absoluteUrl(`/auth/callback?next=${encodeURIComponent(next)}`) },
+  });
+  if (error) {
+    if (/already registered|already exists|already been registered/i.test(error.message)) return { error: 'An account already exists for this email. Please sign in.' };
+    return { error: 'We could not create your account. Please try again shortly.' };
+  }
+  if (!data.user) return { error: 'We could not create your account. Please try again shortly.' };
+  if (!data.session) return { ok: true, message: 'Account created. Check your email to confirm your address, then sign in.' };
   await mergeGuestCartIntoUser(data.user.id);
-  redirect(next.startsWith('/') && !next.startsWith('//') ? next : '/account');
+  redirect(next);
 }
 
 export async function signOut(): Promise<void> {

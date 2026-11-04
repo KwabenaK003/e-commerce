@@ -15,7 +15,7 @@ export default async function AccountPage() {
   const user = await requireUser('/account');
   const [orders, profile] = await Promise.all([
     listOrdersForUser(user.id),
-    adminClient().from('profiles').select('full_name, phone, sms_marketing_consent, email_marketing_consent').eq('id', user.id).maybeSingle(),
+    adminClient().from('profiles').select('full_name, email, sms_marketing_consent, email_marketing_consent').eq('id', user.id).maybeSingle(),
   ]);
   const p = profile.data;
   return (
@@ -39,7 +39,7 @@ export default async function AccountPage() {
       </section>
       <aside className="space-y-4 rounded-xl border border-zinc-200 bg-white p-5">
         <h2 className="font-bold">My details</h2>
-        <p className="text-sm text-zinc-600">{p?.phone}</p>
+        <p className="text-sm text-zinc-600">{p?.email ?? user.email}</p>
         <ProfileForm fullName={p?.full_name ?? ''} sms={!!p?.sms_marketing_consent} email={!!p?.email_marketing_consent} />
         <form action={signOut}><button className="text-sm font-semibold text-red-700 underline" type="submit">Sign out</button></form>
       </aside>

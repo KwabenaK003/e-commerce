@@ -5,7 +5,7 @@ import { NextResponse, type NextRequest } from 'next/server';
  * Keeps the Supabase session fresh. Visitors with no session cookie (most traffic)
  * skip the auth round-trip entirely, which keeps catalog pages fast and cacheable.
  */
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const hasSession = request.cookies.getAll().some((c) => c.name.startsWith('sb-'));
   if (!hasSession) return NextResponse.next();
 

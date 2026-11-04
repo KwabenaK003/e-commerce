@@ -21,10 +21,10 @@ export function SubmitButton({ children, className, variant = 'primary' }: { chi
 }
 
 /** A form bound to a server action that shows its success or error message. */
-export function ActionForm({ action, children, className, encType }: { action: Action; children: ReactNode; className?: string; encType?: string }) {
+export function ActionForm({ action, children, className }: { action: Action; children: ReactNode; className?: string }) {
   const [state, formAction] = useActionState<ActionState, FormData>(action, {});
   return (
-    <form action={formAction} className={className} encType={encType}>
+    <form action={formAction} className={className}>
       {children}
       {state.error ? (
         <p role="alert" className="mt-2 rounded bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</p>

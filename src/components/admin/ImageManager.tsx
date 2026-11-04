@@ -34,7 +34,7 @@ export function ImageManager({ productId, images }: { productId: string; images:
           </li>
         ))}
       </ul>
-      <ActionForm action={uploadImages} encType="multipart/form-data" className="space-y-3">
+      <ActionForm action={uploadImages} className="space-y-3">
         <input type="hidden" name="product_id" value={productId} />
         <Field label="Add images (JPG, PNG, WebP; up to 5 MB each)">
           <input type="file" name="files" accept="image/jpeg,image/png,image/webp,image/avif" multiple className={inputCls} />

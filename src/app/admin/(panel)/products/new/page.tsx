@@ -10,7 +10,7 @@ export default async function NewProductPage() {
   const { data } = await adminClient().from('categories').select('id, name').order('name');
   return (
     <>
-      <PageHeader title="New product" subtitle="Save the product first, then add variants (price and stock) and images." />
+      <PageHeader title="New product" subtitle="Add the product details and an optional main image. You can add variants, prices, stock, and more images after saving." />
       <ProductForm categories={data ?? []} />
     </>
   );
