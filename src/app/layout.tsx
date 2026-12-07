@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   openGraph: { siteName: siteConfig.name, type: 'website', locale: 'en_GH' },
 };
 
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#047857' };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#7046f5' };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const banner = await getSettings()

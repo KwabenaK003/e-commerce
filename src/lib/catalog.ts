@@ -1,4 +1,5 @@
 import 'server-only';
+import { unstable_cache } from 'next/cache';
 import { publicClient } from '@/lib/supabase/public';
 import type { CategoryRow, ProductDetail, StorefrontProduct } from '@/lib/types';
 
@@ -23,43 +24,67 @@ async function safe<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
 const PRODUCT_COLUMNS =
   'id, slug, name, brand, category_id, featured, created_at, min_price_pesewas, max_price_pesewas, min_compare_pesewas, in_stock, image_path, image_alt';
 
+/** Shared cache tags. Admin catalog changes invalidate these through refreshStorefront(). */
+export const CATALOG_CACHE_TAG = 'catalog';
+export const CATEGORY_CACHE_TAG = 'catalog:categories';
+export const SITEMAP_CACHE_TAG = 'catalog:sitemap';
+
+async function loadCategories(): Promise<CategoryRow[]> {
+  const { data, error } = await publicClient()
+    .from('categories')
+    .select('id, parent_id, name, slug, sort_order, is_active')
+    .eq('is_active', true)
+    .order('sort_order')
+    .order('name');
+  if (error) throw new Error(`categories: ${error.message}`);
+  return (data ?? []) as CategoryRow[];
+}
+
+const cachedCategories = unstable_cache(loadCategories, ['catalog', 'categories'], {
+  revalidate: 300,
+  tags: [CATALOG_CACHE_TAG, CATEGORY_CACHE_TAG],
+});
+
 export async function getCategories(): Promise<CategoryRow[]> {
-  return safe(async () => {
-    const { data, error } = await publicClient()
-      .from('categories')
-      .select('id, parent_id, name, slug, sort_order, is_active')
-      .eq('is_active', true)
-      .order('sort_order')
-      .order('name');
-    if (error) throw new Error(`categories: ${error.message}`);
-    return (data ?? []) as CategoryRow[];
-  }, []);
+  return safe(cachedCategories, []);
+}
+
+async function loadFeaturedProducts(limit: number): Promise<StorefrontProduct[]> {
+  const db = publicClient();
+  const { data, error } = await db
+    .from('storefront_products')
+    .select(PRODUCT_COLUMNS)
+    .eq('featured', true)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(`featured: ${error.message}`);
+  return (data ?? []) as StorefrontProduct[];
 }
 
 export async function getFeaturedProducts(limit = 8): Promise<StorefrontProduct[]> {
-  return safe(async () => {
-    const db = publicClient();
-    const { data, error } = await db
-      .from('storefront_products')
-      .select(PRODUCT_COLUMNS)
-      .eq('featured', true)
-      .order('created_at', { ascending: false })
-      .limit(limit);
-    if (error) throw new Error(`featured: ${error.message}`);
-    return (data ?? []) as StorefrontProduct[];
-  }, []);
+  const cached = unstable_cache(() => loadFeaturedProducts(limit), ['catalog', 'featured', String(limit)], {
+    revalidate: 60,
+    tags: [CATALOG_CACHE_TAG, 'catalog:featured'],
+  });
+  return safe(cached, []);
+}
+
+async function loadNewArrivals(limit: number): Promise<StorefrontProduct[]> {
+  const { data, error } = await publicClient()
+    .from('storefront_products')
+    .select(PRODUCT_COLUMNS)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(`new arrivals: ${error.message}`);
+  return (data ?? []) as StorefrontProduct[];
 }
 
 export async function getNewArrivals(limit = 8): Promise<StorefrontProduct[]> {
-  return safe(async () => {
-    const { data, error } = await publicClient()
-      .from('storefront_products')
-      .select(PRODUCT_COLUMNS)
-      .order('created_at', { ascending: false })
-      .limit(limit);
-    if (error) throw new Error(`new arrivals: ${error.message}`);
-    return (data ?? []) as StorefrontProduct[];
-  }, []);
+  const cached = unstable_cache(() => loadNewArrivals(limit), ['catalog', 'new-arrivals', String(limit)], {
+    revalidate: 60,
+    tags: [CATALOG_CACHE_TAG, 'catalog:new-arrivals'],
+  });
+  return safe(cached, []);
 }
 
 export interface SearchParams {
@@ -106,7 +131,7 @@ export async function searchProducts(p: SearchParams): Promise<SearchResult> {
   );
 }
 
-export async function getProductDetail(slug: string): Promise<ProductDetail | null> {
+async function loadProductDetail(slug: string): Promise<ProductDetail | null> {
   const db = publicClient();
   const { data: product, error } = await db
     .from('products')
@@ -169,32 +194,53 @@ export async function getProductDetail(slug: string): Promise<ProductDetail | nu
   };
 }
 
+export async function getProductDetail(slug: string): Promise<ProductDetail | null> {
+  const cached = unstable_cache(() => loadProductDetail(slug), ['catalog', 'product-detail', slug], {
+    revalidate: 60,
+    tags: [CATALOG_CACHE_TAG, `product:${slug}`],
+  });
+  return cached();
+}
+
+async function loadRelatedProducts(categoryId: string, excludeId: string, limit: number): Promise<StorefrontProduct[]> {
+  const { data } = await publicClient()
+    .from('storefront_products')
+    .select(PRODUCT_COLUMNS)
+    .eq('category_id', categoryId)
+    .neq('id', excludeId)
+    .order('featured', { ascending: false })
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  return (data ?? []) as StorefrontProduct[];
+}
+
 export async function getRelatedProducts(categoryId: string | null, excludeId: string, limit = 4): Promise<StorefrontProduct[]> {
   if (!categoryId) return [];
-  return safe(async () => {
-    const { data } = await publicClient()
-      .from('storefront_products')
-      .select(PRODUCT_COLUMNS)
-      .eq('category_id', categoryId)
-      .neq('id', excludeId)
-      .order('featured', { ascending: false })
-      .order('created_at', { ascending: false })
-      .limit(limit);
-    return (data ?? []) as StorefrontProduct[];
-  }, []);
+  const cached = unstable_cache(() => loadRelatedProducts(categoryId, excludeId, limit), ['catalog', 'related', categoryId, excludeId, String(limit)], {
+    revalidate: 60,
+    tags: [CATALOG_CACHE_TAG, `category:${categoryId}`],
+  });
+  return safe(cached, []);
 }
 
 /** Every active product slug, for the sitemap. */
+async function loadProductSlugs(): Promise<Array<{ slug: string; updated: string }>> {
+  const { data } = await publicClient()
+    .from('products')
+    .select('slug, updated_at')
+    .eq('status', 'active')
+    .order('updated_at', { ascending: false })
+    .limit(5000);
+  return (data ?? []).map((r) => ({ slug: r.slug as string, updated: r.updated_at as string }));
+}
+
+const cachedProductSlugs = unstable_cache(loadProductSlugs, ['catalog', 'sitemap-product-slugs'], {
+  revalidate: 3600,
+  tags: [CATALOG_CACHE_TAG, SITEMAP_CACHE_TAG],
+});
+
 export async function listProductSlugs(): Promise<Array<{ slug: string; updated: string }>> {
-  return safe(async () => {
-    const { data } = await publicClient()
-      .from('products')
-      .select('slug, updated_at')
-      .eq('status', 'active')
-      .order('updated_at', { ascending: false })
-      .limit(5000);
-    return (data ?? []).map((r) => ({ slug: r.slug as string, updated: r.updated_at as string }));
-  }, []);
+  return safe(cachedProductSlugs, []);
 }
 
 /** Active categories as a tree, for navigation menus. */

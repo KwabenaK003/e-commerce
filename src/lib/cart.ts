@@ -186,6 +186,8 @@ async function variantAvailability(variantId: string): Promise<{ ok: boolean; av
 }
 
 export async function addToCart(variantId: string, quantity: number): Promise<CartMutation> {
+  // Keep the account requirement on the server too; the client dialog is convenience, not security.
+  if (!(await getCurrentUser())) return { ok: false, error: 'Please sign in or create an account before adding items to your cart.' };
   const qty = Math.trunc(quantity);
   if (!Number.isFinite(qty) || qty < 1) return { ok: false, error: 'Choose a quantity of at least 1.' };
   const info = await variantAvailability(variantId);

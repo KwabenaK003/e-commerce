@@ -8,7 +8,7 @@ export const siteConfig = {
   name: process.env.NEXT_PUBLIC_STORE_NAME ?? 'My Store',
   tagline: 'Quality products, delivered across Ghana',
   url: rawUrl.replace(/\/+$/, ''),
-  supportPhone: process.env.NEXT_PUBLIC_SUPPORT_PHONE ?? '',
+  supportPhone: process.env.NEXT_PUBLIC_SUPPORT_PHONE ?? '+233 50 578 8954',
   supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? '',
   /** Digits only, international format, e.g. 233200000000 */
   whatsapp: (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? '').replace(/\D/g, ''),

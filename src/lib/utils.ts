@@ -1,7 +1,7 @@
-/** Join class names, skipping falsy values. */
-export function cn(...parts: Array<string | false | null | undefined>): string {
-  return parts.filter(Boolean).join(' ');
-}
+import { cn as mergeClasses } from 'cn';
+
+/** Join class names and resolve conflicting Tailwind classes. */
+export const cn = mergeClasses;
 
 export function clamp(n: number, min: number, max: number): number {
   return Math.min(Math.max(n, min), max);

@@ -21,7 +21,9 @@ const csp = [
   `img-src 'self' data: blob:${supabaseHost ? ` https://${supabaseHost}` : ''}`,
   "font-src 'self' data:",
   `connect-src 'self' https://challenges.cloudflare.com${supabaseHost ? ` https://${supabaseHost} wss://${supabaseHost}` : ''}${isDev ? ' ws://localhost:*' : ''}`,
-  'frame-src https://challenges.cloudflare.com',
+  // The contact page embeds Google Maps. Keep third-party frames restricted to
+  // the two services the storefront intentionally uses.
+  'frame-src https://challenges.cloudflare.com https://www.google.com https://maps.google.com',
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self' https://checkout.paystack.com",
@@ -34,7 +36,9 @@ const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'X-Frame-Options', value: 'DENY' },
-  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
+  // Location is requested only after a visitor presses "Use my location" on
+  // the contact page. It remains unavailable to third-party frames.
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(self), payment=()' },
 ];
 
 const nextConfig: NextConfig = {

@@ -69,6 +69,7 @@ export async function saveProduct(_prev: ActionState, fd: FormData): Promise<Act
     }
     await audit({ actorId: staff.userId, action: 'product.created', entityType: 'product', entityId: data.id as string, after: { ...row, initial_image_uploaded: !!image && !imageProblem } });
     refreshAdmin('/admin/products');
+    refreshStorefront(row.slug);
     redirect(`/admin/products/${data.id}${imageProblem ? '?image=failed' : ''}`);
   }
 

@@ -27,19 +27,20 @@ export default async function PanelLayout({ children }: { children: ReactNode })
   const items = NAV.filter((n) => can(staff.role, n.perm));
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 md:flex-row">
-      <aside className="md:w-52 md:shrink-0">
+      <aside className="rounded-2xl border border-border bg-card p-3 shadow-sm md:h-fit md:w-56 md:shrink-0">
+        <p className="px-3 pb-3 text-xs font-extrabold tracking-[.14em] text-primary uppercase">KKB_Official admin</p>
         <nav aria-label="Admin" className="flex flex-wrap gap-1 md:flex-col">
           {items.map((n) => (
-            <Link key={n.href} href={n.href} className="rounded-md px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-emerald-50 hover:text-emerald-800">
+            <Link key={n.href} href={n.href} className="rounded-xl px-3 py-2 text-sm font-semibold text-muted-foreground transition hover:bg-secondary hover:text-primary">
               {n.label}
             </Link>
           ))}
         </nav>
-        <div className="mt-4 border-t pt-4 text-xs text-zinc-500">
+        <div className="mt-4 border-t border-border pt-4 text-xs text-muted-foreground">
           <p className="truncate">{staff.fullName || staff.email}</p>
           <p>{ROLE_LABEL[staff.role]}</p>
           <form action={staffSignOut} className="mt-2">
-            <button className="text-emerald-800 underline">Sign out</button>
+            <button className="font-semibold text-primary underline underline-offset-4">Sign out</button>
           </form>
         </div>
       </aside>

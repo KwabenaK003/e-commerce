@@ -8,6 +8,7 @@ import { productImageUrl } from '@/lib/storage';
 import { AddToCart } from '@/components/AddToCart';
 import { ProductImage } from '@/components/ProductImage';
 import { ProductCard } from '@/components/ProductCard';
+import { Check, ChevronDown, MessageCircle, Ruler, Sparkles, Truck } from 'lucide-react';
 
 export const revalidate = 60;
 export async function generateStaticParams() {
@@ -61,20 +62,20 @@ export default async function ProductPage({ params }: { params: Params }) {
   return (
     <div className="space-y-12">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
-      <nav aria-label="Breadcrumb" className="text-sm text-zinc-600">
-        <Link href="/" className="hover:underline">Home</Link> / <Link href="/products" className="hover:underline">Shop</Link>
-        {p.category && <> / <Link href={`/products?category=${p.category.slug}`} className="hover:underline">{p.category.name}</Link></>}
+      <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
+        <Link href="/" className="hover:text-primary hover:underline">Home</Link> / <Link href="/products" className="hover:text-primary hover:underline">Shop</Link>
+        {p.category && <> / <Link href={`/products?category=${p.category.slug}`} className="hover:text-primary hover:underline">{p.category.name}</Link></>}
       </nav>
 
       <div className="grid gap-8 md:grid-cols-2">
         <div className="space-y-3">
-          <div className="relative aspect-square overflow-hidden rounded-xl border border-zinc-200 bg-zinc-100">
+          <div className="relative aspect-square overflow-hidden rounded-2xl border border-border bg-muted shadow-sm">
             <ProductImage path={p.images[0]?.storage_path} alt={p.images[0]?.alt_text ?? p.name} sizes="(min-width: 768px) 50vw, 100vw" priority />
           </div>
           {p.images.length > 1 && (
             <ul className="grid grid-cols-4 gap-2">
               {p.images.slice(1, 9).map((i) => (
-                <li key={i.id} className="relative aspect-square overflow-hidden rounded-lg border border-zinc-200 bg-zinc-100">
+                <li key={i.id} className="relative aspect-square overflow-hidden rounded-xl border border-border bg-muted">
                   <ProductImage path={i.storage_path} alt={i.alt_text ?? p.name} sizes="120px" />
                 </li>
               ))}
@@ -83,31 +84,41 @@ export default async function ProductPage({ params }: { params: Params }) {
         </div>
 
         <div className="space-y-5">
-          {p.brand && <p className="text-sm text-zinc-500">{p.brand}</p>}
+          {p.brand && <p className="text-sm font-semibold text-primary">{p.brand}</p>}
           <h1 className="text-2xl font-extrabold sm:text-3xl">{p.name}</h1>
           <p className="text-2xl font-bold">
-            {prices.length > 1 && Math.min(...prices) !== Math.max(...prices) && <span className="text-base font-normal text-zinc-500">From </span>}
+            {prices.length > 1 && Math.min(...prices) !== Math.max(...prices) && <span className="text-base font-normal text-muted-foreground">From </span>}
             {formatGhs(min)}
           </p>
           <AddToCart variants={p.variants} />
-          <ul className="space-y-1 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900">
-            <li>Delivery across Ghana, with SMS updates. <Link href="/policies/delivery" className="underline">Delivery info</Link></li>
-            <li>Pay by mobile money or card. Pay on delivery in some areas.</li>
-            <li>Returns accepted within the return window. <Link href="/policies/returns" className="underline">Returns policy</Link></li>
-          </ul>
+          <section aria-label="Shopping benefits" className="rounded-3xl border border-lime-200 bg-lime-50/80 p-5 shadow-sm">
+            <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[.14em] text-lime-800"><Truck className="size-4" /> Shop with confidence</p>
+            <ul className="mt-4 space-y-3 text-sm leading-6 text-lime-950">
+              <li className="flex gap-3"><Check className="mt-1 size-4 shrink-0 text-lime-700" /> <span>Delivery across Ghana, with SMS updates. <Link href="/policies/delivery" className="font-bold underline underline-offset-4">Delivery info</Link></span></li>
+              <li className="flex gap-3"><Check className="mt-1 size-4 shrink-0 text-lime-700" /> <span>Pay by mobile money or card. Pay on delivery in some areas.</span></li>
+              <li className="flex gap-3"><Check className="mt-1 size-4 shrink-0 text-lime-700" /> <span>Returns accepted within the return window. <Link href="/policies/returns" className="font-bold underline underline-offset-4">Returns policy</Link></span></li>
+            </ul>
+          </section>
           {p.description && (
-            <section>
-              <h2 className="mb-1 font-bold">Description</h2>
-              <p className="whitespace-pre-line text-zinc-700">{p.description}</p>
+            <section className="relative overflow-hidden rounded-3xl border border-border bg-card p-5 shadow-sm">
+              <div aria-hidden="true" className="absolute -right-8 -top-8 size-28 rounded-full bg-secondary/70 blur-2xl" />
+              <div className="relative">
+                <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[.14em] text-primary"><Sparkles className="size-4" /> Product story</p>
+                <h2 className="mt-2 text-xl font-extrabold tracking-tight">About this product</h2>
+                <p className="mt-3 whitespace-pre-line text-sm leading-7 text-muted-foreground sm:text-base">{p.description}</p>
+              </div>
             </section>
           )}
           {p.size_guide && (
-            <details className="rounded-xl border border-zinc-200 bg-white p-4">
-              <summary className="cursor-pointer font-bold">Size guide</summary>
-              <p className="mt-2 whitespace-pre-line text-sm text-zinc-700">{p.size_guide}</p>
+            <details className="group rounded-3xl border border-border bg-card shadow-sm transition open:border-primary/30 open:shadow-md open:shadow-primary/5">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 font-extrabold marker:content-none [&::-webkit-details-marker]:hidden">
+                <span className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-2xl bg-secondary text-primary"><Ruler className="size-5" /></span> Size guide</span>
+                <ChevronDown className="size-5 text-primary transition-transform group-open:rotate-180" />
+              </summary>
+              <p className="border-t border-border px-5 pb-5 pt-4 whitespace-pre-line text-sm leading-6 text-muted-foreground">{p.size_guide}</p>
             </details>
           )}
-          <p className="text-xs text-zinc-500">Questions? Message {siteConfig.name} on WhatsApp using the button below.</p>
+          <p className="flex items-center gap-2 rounded-2xl bg-secondary/65 px-4 py-3 text-xs leading-5 text-secondary-foreground"><MessageCircle className="size-4 shrink-0 text-primary" /> Questions? Message {siteConfig.name} on WhatsApp using the button below.</p>
         </div>
       </div>
 

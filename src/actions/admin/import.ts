@@ -6,7 +6,7 @@ import { requireStaff } from '@/lib/auth/session';
 import { audit } from '@/lib/audit';
 import { parseGhsToPesewas } from '@/lib/money';
 import type { ActionState } from '@/lib/types';
-import { done, fail, refreshAdmin } from './_util';
+import { done, fail, refreshAdmin, refreshStorefront } from './_util';
 
 /** Import a deliberately small, reviewable CSV shape. Existing SKUs are updated. */
 export async function importProducts(_prev: ActionState, fd: FormData): Promise<ActionState> {
@@ -39,5 +39,6 @@ export async function importProducts(_prev: ActionState, fd: FormData): Promise<
   }
   await audit({ actorId: staff.userId, action: 'catalog.imported', entityType: 'import', entityId: file.name, after: { created, updated } });
   refreshAdmin('/admin/products', '/admin/inventory');
+  refreshStorefront();
   return done(`Imported ${created} new and updated ${updated} existing SKU${updated === 1 ? '' : 's'}.`);
 }

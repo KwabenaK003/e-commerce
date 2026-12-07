@@ -1,5 +1,5 @@
 import 'server-only';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import type { ActionState } from '@/lib/types';
 
 export const fail = (error: string): ActionState => ({ ok: false, error });
@@ -24,7 +24,11 @@ export function refreshAdmin(...paths: string[]) {
   for (const p of paths) revalidatePath(p);
 }
 export function refreshStorefront(slug?: string | null) {
+  // Catalog data is shared by listings, product pages, navigation, and the sitemap.
+  // "max" keeps those pages fast while the next visit refreshes them in the background.
+  revalidateTag('catalog', 'max');
   revalidatePath('/');
   revalidatePath('/products');
+  revalidatePath('/sitemap.xml');
   if (slug) revalidatePath(`/products/${slug}`);
 }

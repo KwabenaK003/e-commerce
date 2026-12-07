@@ -15,7 +15,7 @@ Built for Ghana: GHS pesewa money model, mobile money and cards through Paystack
 ## Quality automation
 
 Playwright smoke coverage lives in `tests/e2e`, and GitHub Actions runs the type check and test suite on pushes and pull requests.
-
+sway
 ## Run it locally
 
 1. Install Node 20.9 or newer.
